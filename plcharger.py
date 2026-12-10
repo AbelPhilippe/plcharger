@@ -1,3 +1,8 @@
+# ==========================================================
+# Payload Embedder (Charger)
+# Author: Abel Philippe
+# ==========================================================
+
 import os
 import sys
 import argparse
@@ -13,9 +18,6 @@ from Crypto.Cipher import ARC4
 from colorama import Fore, Style, init
 #===========================================================
 
-# ---------------------
-#  Initialize colorama
-# ---------------------
 init(autoreset=True)
 banner = f"""
      ██▓███   ██▓     ▄████▄   ██░ ██  ▄▄▄       ██▀███    ▄████ ▓█████  ██▀███
@@ -58,9 +60,6 @@ def show_help():
     print(f"{Fore.RED}{help_text}{Style.RESET_ALL}", flush=True)
     sys.exit(0)
 
-# ==========================================================
-# Constants
-# ==========================================================
 
 PNG_HEADER = b'\x89PNG\r\n\x1a\n'
 IDAT = b'IDAT'
@@ -72,10 +71,6 @@ JPEG_MARKER = b"PLCHARGER_JPEG\n"
 MAX_IDAT_SIZE = 8192
 RC4_KEY_SIZE = 16
 
-# ==========================================================
-# Logging Helpers
-# ==========================================================
-
 def log(msg, color=Fore.WHITE):
     print(f"{color}{msg}{Style.RESET_ALL}")
 
@@ -84,10 +79,6 @@ def info(msg): log(f"[i] {msg}", Fore.CYAN)
 def success(msg): log(f"[+] {msg}", Fore.GREEN)
 def warning(msg): log(f"[!] {msg}", Fore.YELLOW)
 def error(msg): log(f"[X] {msg}", Fore.RED)
-
-# ==========================================================
-# Utility Functions
-# ==========================================================
 
 def random_bytes(size=RC4_KEY_SIZE):
     return secrets.token_bytes(size)
@@ -105,17 +96,9 @@ def remove_from_end(file, size):
     except Exception as e:
         raise IOError(f"Truncate error: {e}")
 
-
-# ==========================================================
-# Crypto
-# ==========================================================
-
 def rc4_encrypt(key, data):
     cipher = ARC4.new(key)
     return cipher.encrypt(data)
-# ==========================================================
-# JPEG Handling
-# ==========================================================
 
 def is_jpeg(path):
     try:
@@ -124,10 +107,6 @@ def is_jpeg(path):
             return sig == b"\xFF\xD8"
     except:
         return False
-    
-# ==========================================================
-# PNG Handling
-# ==========================================================
 
 def is_png(path):
     try:
@@ -158,10 +137,6 @@ def create_idat_chunk(data: bytes):
 
     return chunk, crc
 
-# ==========================================================
-# PDF Handling
-# ==========================================================
-
 
 def is_pdf(path):
     try:
@@ -170,27 +145,15 @@ def is_pdf(path):
     except Exception:
         return False
 
-
-# ==========================================================
-# Payload PNG Embedder
-# ==========================================================
-
+    
 def embed_payload_png(input_png, output_png, payload):
-    #---------------
-    # Copy base PNG
-    #---------------
+
     shutil.copy(input_png, output_png)
 
-    # --------------
-    # Remove footer
-    # --------------
     remove_from_end(output_png, len(IEND))
 
     info("IEND removed")
 
-    # -------------
-    # Marker chunk
-    # -------------
     marker, marker_crc = create_idat_chunk(
         random_bytes(random.randint(16, 256))
     )
@@ -200,9 +163,6 @@ def embed_payload_png(input_png, output_png, payload):
 
     info("Marker IDAT added")
 
-    # ------------------------
-    # Encrypted payload chunks
-    # ------------------------
     chunk_size = MAX_IDAT_SIZE - RC4_KEY_SIZE
 
     with open(output_png, "ab") as f:
@@ -219,9 +179,7 @@ def embed_payload_png(input_png, output_png, payload):
             f.write(chunk)
 
             info(f"Encrypted chunk | Key: {key.hex()}")
-    # --------------
-    # Restore footer
-    # --------------
+
     with open(output_png, "ab") as f:
         f.write(IEND)
 
@@ -229,15 +187,9 @@ def embed_payload_png(input_png, output_png, payload):
 
     return marker_crc
 
-# ==========================================================
-# Payload PDF Embedder
-# ==========================================================
 
 def embed_payload_pdf(input_pdf, output_pdf, payload):
 
-    #---------------
-    # Copy base PDF
-    #---------------
     shutil.copy(input_pdf, output_pdf)
 
     key = random_bytes()
@@ -255,9 +207,6 @@ def embed_payload_pdf(input_pdf, output_pdf, payload):
     except Exception as e:
         raise IOError(f"PDF embed error: {e}")
 
-# ==========================================================
-# Payload JPEG Embedder
-# ==========================================================
 
 def embed_payload_jpeg(input_jpeg, output_jpeg, payload):
 
@@ -280,10 +229,6 @@ def embed_payload_jpeg(input_jpeg, output_jpeg, payload):
         raise IOError(f"JPEG embed error: {e}")
 
 
-# ==========================================================
-#                         CLI
-# ==========================================================
-
 def parse_args():
 
     parser = argparse.ArgumentParser(
@@ -301,10 +246,6 @@ def parse_args():
     return parser.parse_known_args()
 
 
-# ==========================================================
-# Main
-# ==========================================================
-
 def main():
 
     try:
@@ -315,7 +256,6 @@ def main():
             print_banner()
             sys.exit(0)
 
-        # Help → banner + help
         if args.help:
             show_help()
 
@@ -354,7 +294,6 @@ def main():
             print(f"-------------------------")
             print(f"{Fore.GREEN}# Copy this to Python:{Fore.RESET}")
             print(f"{Fore.CYAN}MARKED_IDAT_HASH = 0x{int.from_bytes(crc,'big'):X}{Fore.RESET}")
-             
         elif args.jpeg:
             if not is_jpeg(args.jpeg):
                 error("Invalid JPEG file")
